@@ -101,7 +101,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
     setCombinedQuota(saved.combinedQuota);
     setDailyCapacity(saved.dailyCapacity);
     setStreakThreshold(saved.streakThreshold);
-    setStatusMessage('🔄 Restored defaults (6 IG · 4 Combined · 20 Daily Cap · 50% Streak Min).');
+    setStatusMessage('🔄 Restored defaults (6 IG · 4 Combined · 10 Daily Cap · 50% Streak Min).');
     setTimeout(() => {
       setStatusMessage(null);
     }, 4000);

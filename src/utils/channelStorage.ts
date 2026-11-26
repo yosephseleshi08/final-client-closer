@@ -747,6 +747,184 @@ export function exportChannelData(
   }
 }
 
+function formatMdBlockquote(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed) return '_Not written yet._';
+  return trimmed
+    .split(/\r?\n/)
+    .map((line) => (line.trim().length > 0 ? `> ${line}` : '>'))
+    .join('\n');
+}
+
+function normalizeSentDateLabel(raw?: string): string {
+  if (!raw) return '';
+  const s = String(raw).trim();
+  if (!s) return '';
+  if (s.includes('T')) return s.split('T')[0];
+  return s;
+}
+
+/**
+ * Builds a structured Markdown export for all workspace leads:
+ * - Ordered sequentially by numericId
+ * - Prompt / Strategy Analysis first
+ * - 4-Step Multi-Channel Sequence messages second with explicit sent/unsent mark on every step
+ */
+export function buildChannelMarkdown(
+  channel: MultiChannelType,
+  leads: ChannelLead[]
+): string {
+  const channelName = getChannelLabel(channel);
+  const timestamp = new Date().toISOString().split('T')[0];
+  const orderedLeads = [...leads].sort((a, b) => {
+    const idA = typeof a.numericId === 'number' ? a.numericId : Number.MAX_SAFE_INTEGER;
+    const idB = typeof b.numericId === 'number' ? b.numericId : Number.MAX_SAFE_INTEGER;
+    if (idA !== idB) return idA - idB;
+    return (a.sortOrder ?? 0) - (b.sortOrder ?? 0);
+  });
+
+  const sections: string[] = [
+    `# ${channelName} Workspace — Leads Markdown Export`,
+    '',
+    `- **Workspace:** ${channelName}`,
+    `- **Exported Date:** ${timestamp}`,
+    `- **Total Leads:** ${orderedLeads.length}`,
+  ];
+
+  for (const lead of orderedLeads) {
+    const promptText =
+      (lead.prompt && lead.prompt.trim()) ||
+      (lead.leadAnalysis && lead.leadAnalysis.trim()) ||
+      (lead.customPitch && lead.customPitch.trim()) ||
+      '';
+
+    const fuCount =
+      typeof lead.followupCount === 'number' && !Number.isNaN(lead.followupCount)
+        ? lead.followupCount
+        : 0;
+
+    const step1Sent = Boolean(
+      lead.initialSentDate ||
+        lead.dmSent ||
+        lead.status === 'dispatched' ||
+        lead.status === 'sent' ||
+        lead.followup1SentDate ||
+        lead.followup2SentDate ||
+        lead.followup3SentDate ||
+        fuCount > 0
+    );
+    const step1Date =
+      normalizeSentDateLabel(lead.initialSentDate) ||
+      normalizeSentDateLabel(lead.dmSentAt) ||
+      normalizeSentDateLabel(lead.dispatchDate);
+    const step1Msg =
+      (lead.initialDM && lead.initialDM.trim()) ||
+      (lead.customPitch && lead.customPitch.trim()) ||
+      '';
+
+    const step2Sent = Boolean(
+      lead.followup1SentDate || fuCount >= 1 || lead.followup2SentDate || lead.followup3SentDate
+    );
+    const step2Date = normalizeSentDateLabel(lead.followup1SentDate);
+    const step2Msg =
+      (lead.followupDM_Day4 && lead.followupDM_Day4.trim()) ||
+      (lead.followupDM_Day7 && lead.followupDM_Day7.trim()) ||
+      (lead.followup3DM && lead.followup3DM.trim()) ||
+      '';
+
+    const step3Sent = Boolean(
+      lead.followup2SentDate || fuCount >= 2 || lead.followup3SentDate
+    );
+    const step3Date = normalizeSentDateLabel(lead.followup2SentDate);
+    const step3Msg =
+      (lead.followupDM_Day8 && lead.followupDM_Day8.trim()) ||
+      (lead.followupDM_Day14 && lead.followupDM_Day14.trim()) ||
+      (lead.followup7DM && lead.followup7DM.trim()) ||
+      '';
+
+    const step4Sent = Boolean(lead.followup3SentDate || fuCount >= 3);
+    const step4Date = normalizeSentDateLabel(lead.followup3SentDate);
+    const step4Msg =
+      (lead.breakupDM_Day14 && lead.breakupDM_Day14.trim()) ||
+      (lead.breakupDM_Day30 && lead.breakupDM_Day30.trim()) ||
+      '';
+
+    const steps = [
+      {
+        title: 'Step 1: Initial DM (Day 0)',
+        sent: step1Sent,
+        date: step1Date,
+        msg: step1Msg,
+      },
+      {
+        title: 'Step 2: Day 4 Follow-Up',
+        sent: step2Sent,
+        date: step2Date,
+        msg: step2Msg,
+      },
+      {
+        title: 'Step 3: Day 8 Follow-Up',
+        sent: step3Sent,
+        date: step3Date,
+        msg: step3Msg,
+      },
+      {
+        title: 'Step 4: Day 14 Final Breakup',
+        sent: step4Sent,
+        date: step4Date,
+        msg: step4Msg,
+      },
+    ];
+
+    const warmupLabel =
+      lead.isWarmedUp || lead.warmupStatus === 'warmed' ? 'Warmed' : 'Locked';
+
+    sections.push(
+      '',
+      '---',
+      '',
+      `## ${lead.id} — ${lead.name || 'Unnamed Lead'}`,
+      '',
+      `**Voice Type:** ${lead.voiceType || 'Unassigned'} | **Scheduled:** ${lead.scheduledDate || 'Unscheduled'} | **Warm-Up:** ${warmupLabel}`,
+      '',
+      '### Prompt',
+      '',
+      promptText ? formatMdBlockquote(promptText) : '_No strategy prompt attached._',
+      '',
+      '### 4-Step Multi-Channel Sequence',
+      ''
+    );
+
+    for (const step of steps) {
+      const checkBox = step.sent ? '[x]' : '[ ]';
+      const sendMark = step.sent
+        ? `✅ SENT${step.date ? ` (${step.date})` : ''}`
+        : '⬜ NOT SENT';
+      sections.push(`- ${checkBox} **${step.title}** — ${sendMark}`);
+      sections.push('');
+      sections.push(formatMdBlockquote(step.msg));
+      sections.push('');
+    }
+  }
+
+  return sections.join('\n');
+}
+
+/**
+ * Downloads workspace leads as a Markdown (.md) file with Prompt first and
+ * 4-Step Multi-Channel Sequence messages (with per-step sent mark) second.
+ */
+export function exportChannelMarkdown(
+  channel: MultiChannelType,
+  leads: ChannelLead[]
+): void {
+  const timestamp = new Date().toISOString().split('T')[0];
+  const filename = `${channel}_leads_${timestamp}.md`;
+  const mdContent = buildChannelMarkdown(channel, leads);
+  const blob = new Blob([mdContent], { type: 'text/markdown;charset=utf-8;' });
+  downloadBlob(blob, filename);
+}
+
 function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

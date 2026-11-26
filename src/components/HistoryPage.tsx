@@ -351,7 +351,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
     if (tierMeta.tier === 'partial') {
       return {
         ...tierMeta,
-        label: `${record.percentage}% (${fraction}) · Partial`,
+        label: `${record.percentage}% (${fraction}) · Partial Execution (Supply Gap)`,
         icon: <Clock className="w-3.5 h-3.5 text-[#F59E0B]" />,
         desc: reason,
       };
@@ -582,11 +582,11 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-[#F59E0B]" />
-              <span>{quotaSettings.streakMinPercent}–89% Partial / Empty</span>
+              <span>50–89% Partial Execution (Supply Gap) / Empty</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-[#EF4444]" />
-              <span>&lt;{quotaSettings.streakMinPercent}% Critical Miss</span>
+              <span>&lt;50% Critical Miss</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-2.5 h-2.5 rounded-full bg-[#6B7280]" />
@@ -801,7 +801,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              Partial ({quotaSettings.streakMinPercent}–89%)
+              Partial (50–89%)
             </button>
             <button
               onClick={() => {
@@ -814,7 +814,7 @@ export const HistoryPage: React.FC<HistoryPageProps> = ({
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
-              Critical (&lt;{quotaSettings.streakMinPercent}%)
+              Critical (&lt;50%)
             </button>
             <button
               onClick={() => {

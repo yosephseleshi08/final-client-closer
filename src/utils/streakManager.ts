@@ -73,7 +73,7 @@ export { getExecutionTierMeta };
 
 /**
  * Reads user-configured Daily Capacity, Quotas & Streak Min % from localStorage.
- * Defaults: 6 IG + 4 Combined (10/day), 20 Daily Capacity Cap, 50% Streak Min.
+ * Defaults: 6 IG + 4 Combined (10/day), 10 Daily Capacity Cap, 50% Streak Min.
  */
 export function getQuotaSettings(): ExecutionQuotaSettings {
   try {

@@ -168,9 +168,14 @@ export function readQuotaConfig(): QuotaConfig {
           rawCap === 20 || Number.isNaN(rawCap) || rawCap <= 0
             ? dailyQuota
             : Math.max(1, Math.round(rawCap));
+        const rawMin =
+          parsed.streakMinPercent ??
+          (parsed.streakThreshold !== undefined && Number(parsed.streakThreshold) !== 70
+            ? parsed.streakThreshold
+            : 50);
         const streakMinPercent = Math.min(
           100,
-          Math.max(1, Math.round(Number(parsed.streakMinPercent ?? parsed.streakThreshold ?? 50)))
+          Math.max(1, Math.round(Number(rawMin)))
         );
         return {
           igQuota,

@@ -27,7 +27,7 @@ export interface EvaluateTierOptions {
  * - Pre-Launch -> 'pre_launch' (null %)
  * - Empty -> 'empty' (null %, amber "Pipeline Empty — Refill Required")
  * - >= 90 -> 'elite' (#10B981)
- * - 50–89 (or >= streakMinPercent) -> 'partial' (#F59E0B)
+ * - 50–89 -> 'partial' (#F59E0B) — Partial Execution (Supply Gap)
  * - < 50 -> 'critical' (#EF4444)
  */
 export function evaluateExecutionTier(
@@ -38,13 +38,8 @@ export function evaluateExecutionTier(
   if (options?.isPreLaunch) return 'pre_launch';
   if (options?.isEmpty || percentage === null) return 'empty';
 
-  const minPct = Math.min(
-    90,
-    Math.max(1, Math.round(options?.streakMinPercent ?? options?.streakThreshold ?? 50))
-  );
-
   if (percentage >= 90) return 'elite';
-  if (percentage >= minPct) return 'partial';
+  if (percentage >= 50) return 'partial';
   return 'critical';
 }
 
@@ -125,7 +120,7 @@ export function getExecutionTierMeta(
   if (tier === 'partial') {
     return {
       tier: 'partial',
-      label: 'Partial Execution',
+      label: 'Partial Execution (Supply Gap)',
       shortLabel: 'Partial',
       colorHex: '#F59E0B',
       dotClass: 'bg-[#F59E0B] shadow-[0_0_8px_rgba(245,158,11,0.45)]',
